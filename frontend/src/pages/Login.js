@@ -4,35 +4,50 @@ import { useNavigate } from "react-router-dom";
 
 export default function Login() {
   const [form, setForm] = useState({ username: "", password: "" });
+  const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  console.log("FORM:", form);
+    // 🔍 Debug
+    console.log("FORM:", form);
 
-  try {
-    const res = await API.post("/login", form);
-
-    console.log("RESPONSE:", res.data);
-
-    // ✅ IMPORTANT
-    localStorage.setItem("token", res.data.token);
-
-    // ✅ FIX ROLE ACCESS
-    const role = res.data.user.role;
-
-    if (role === "admin") {
-      navigate("/admin");
-    } else {
-      navigate("/dashboard");
+    // ❌ Prevent empty submit
+    if (!form.username || !form.password) {
+      alert("Please enter username and password");
+      return;
     }
 
-  } catch (err) {
-    console.log("ERROR:", err.response?.data);
-    alert("Invalid credentials");
-  }
-};
+    try {
+      setLoading(true);
+
+      const res = await API.post("/login", {
+        username: form.username,
+        password: form.password,
+      });
+
+      console.log("RESPONSE:", res.data);
+
+      // ✅ Store token
+      localStorage.setItem("token", res.data.token);
+
+      // ✅ Redirect based on role
+      if (res.data.user.role === "admin") {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
+
+    } catch (err) {
+      console.log("ERROR:", err.response?.data);
+      alert("Invalid credentials");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div style={{ textAlign: "center" }}>
       <h2>Login</h2>
@@ -50,8 +65,8 @@ export default function Login() {
 
         <input
           type="password"
-          value={form.password}
           placeholder="Password"
+          value={form.password}
           onChange={(e) =>
             setForm({ ...form, password: e.target.value })
           }
@@ -59,7 +74,9 @@ export default function Login() {
 
         <br /><br />
 
-        <button type="submit">Login</button>
+        <button type="submit" disabled={loading}>
+          {loading ? "Logging in..." : "Login"}
+        </button>
       </form>
     </div>
   );
