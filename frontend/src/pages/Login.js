@@ -6,27 +6,33 @@ export default function Login() {
   const [form, setForm] = useState({ username: "", password: "" });
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+ const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    console.log("FORM:", form);
+  console.log("FORM:", form);
 
-    try {
-      const res = await API.post("/login", form);
+  try {
+    const res = await API.post("/login", form);
 
-      console.log("RESPONSE:", res.data);
+    console.log("RESPONSE:", res.data);
 
-      localStorage.setItem("token", res.data.token);
+    // ✅ IMPORTANT
+    localStorage.setItem("token", res.data.token);
 
-      if (res.data.user.role === "admin") navigate("/admin");
-      else navigate("/dashboard");
+    // ✅ FIX ROLE ACCESS
+    const role = res.data.user.role;
 
-    } catch (err) {
-      console.log("ERROR:", err.response?.data);
-      alert("Invalid credentials");
+    if (role === "admin") {
+      navigate("/admin");
+    } else {
+      navigate("/dashboard");
     }
-  };
 
+  } catch (err) {
+    console.log("ERROR:", err.response?.data);
+    alert("Invalid credentials");
+  }
+};
   return (
     <div style={{ textAlign: "center" }}>
       <h2>Login</h2>
